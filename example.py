@@ -1,0 +1,34 @@
+#!/usr/bin/env python3
+"""Play a sine signal."""
+import sys
+
+import numpy as np
+import sounddevice as sd
+
+start_idx = 0
+
+device = 3
+f = 440.0
+amplitude = 0.5
+
+try:
+    samplerate = sd.query_devices(device)['default_samplerate']
+
+    def callback(outdata, frames, time, status):
+        if status:
+            print(status, file=sys.stderr)
+        global start_idx
+        t = (start_idx + np.arange(frames)) / samplerate
+        t = t.reshape(-1, 1)
+        outdata[:] = amplitude * np.sin(2 * np.pi * f * t)
+        start_idx += frames
+
+    with sd.OutputStream(device=device, channels=1, callback=callback,
+                         samplerate=samplerate):
+        print('#' * 80)
+        print('press Return to quit')
+        print('#' * 80)
+        input()
+
+except Exception as e:
+    print(e)
